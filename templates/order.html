@@ -1,0 +1,162 @@
+<!-- templates/order.html -->
+{% extends "base.html" %} {% block title %}Order - Restaurant Billing{% endblock
+%} {% block content %}
+<div class="row">
+  <!-- Menu -->
+  <div class="col-md-6 mb-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0">Menu</h5>
+      </div>
+      <div class="card-body">
+        <form method="POST">
+          <input type="hidden" name="action" value="add_item" />
+          <div class="mb-3">
+            <label class="form-label">Select Item</label>
+            <select name="item_id" class="form-select" required>
+              <option value="" disabled selected>-- Choose an item --</option>
+              {% for id, item in menu.items() %}
+              <option value="{{ id }}">
+                {{ id }} - {{ item.name }} (₹{{ "%.2f"|format(item.price) }})
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Quantity</label>
+            <input
+              type="number"
+              name="qty"
+              min="1"
+              value="1"
+              class="form-control"
+              required
+            />
+          </div>
+          <button type="submit" class="btn btn-success w-100">
+            Add to Order
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Current Order -->
+  <div class="col-md-6 mb-4">
+    <div class="card shadow-sm h-100">
+      <div
+        class="card-header bg-info text-white d-flex justify-content-between align-items-center"
+      >
+        <h5 class="mb-0">Current Order</h5>
+        <small>
+          {% if table_no %}Table: {{ table_no }}{% endif %} {% if customer_name
+          %} | {{ customer_name }}{% endif %}
+        </small>
+      </div>
+      <div class="card-body">
+        {% if not order_items %}
+        <p>No items added yet.</p>
+        {% else %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in order_items %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ item.name }}</td>
+                <td>{{ item.qty }}</td>
+                <td>₹{{ "%.2f"|format(item.price) }}</td>
+                <td>₹{{ "%.2f"|format(item.total) }}</td>
+                <td>
+                  <form method="POST" style="display: inline">
+                    <input type="hidden" name="action" value="remove_item" />
+                    <input
+                      type="hidden"
+                      name="index"
+                      value="{{ loop.index0 }}"
+                    />
+                    <button class="btn btn-sm btn-outline-danger">
+                      Remove
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <hr />
+
+        <div class="d-flex justify-content-between">
+          <span>Subtotal:</span>
+          <strong>₹{{ "%.2f"|format(subtotal) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span>Tax ({{ tax_percent }}%):</span>
+          <strong>₹{{ "%.2f"|format(tax) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span>Service Charge:</span>
+          <strong>₹{{ "%.2f"|format(service_charge) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between mt-2">
+          <span><strong>Grand Total:</strong></span>
+          <strong>₹{{ "%.2f"|format(grand_total) }}</strong>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-footer d-flex justify-content-between">
+        <form method="POST">
+          <input type="hidden" name="action" value="clear_order" />
+          <button
+            type="submit"
+            class="btn btn-outline-secondary btn-sm"
+            {%
+            if
+            not
+            order_items
+            %}disabled{%
+            endif
+            %}
+          >
+            Clear Order
+          </button>
+        </form>
+
+        <div>
+          <a href="{{ url_for('reset') }}" class="btn btn-outline-dark btn-sm">
+            New Table
+          </a>
+          <form method="POST" style="display: inline">
+            <input type="hidden" name="action" value="finish" />
+            <button
+              type="submit"
+              class="btn btn-primary btn-sm"
+              {%
+              if
+              not
+              order_items
+              %}disabled{%
+              endif
+              %}
+            >
+              Generate Invoice
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
